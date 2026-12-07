@@ -1,4 +1,4 @@
-local sqlite3 = require("hs.sqlite3")
+local dbLib = require("lib.db")
 local config = require("clipboard.constants")
 
 local ClipboardDb = {}
@@ -19,27 +19,18 @@ local SCHEMA = [[
 ]]
 
 function ClipboardDb.open()
-	db = sqlite3.open(config.dbPath)
-	db:exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;")
-
-	local version = 0
-	for row in db:rows("PRAGMA user_version") do
-		version = row[1]
-	end
-	if version < SCHEMA_VERSION then
-		db:exec(SCHEMA)
-		db:exec("PRAGMA user_version=" .. SCHEMA_VERSION)
-	end
-
+	db = dbLib.open(config.dbPath, SCHEMA, SCHEMA_VERSION)
 	return db
 end
 
 function ClipboardDb.get()
 	return db
 end
+
 function ClipboardDb.close()
 	if db then
 		db:close()
+		db = nil
 	end
 end
 

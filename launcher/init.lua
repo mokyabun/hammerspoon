@@ -1,16 +1,15 @@
+local chooserLib = require("lib.chooser")
+local yabai = require("lib.yabai")
 local config = require("launcher.constants")
 local db = require("launcher.db")
 local apps = require("launcher.apps")
 local frecency = require("launcher.frecency")
 local commands = require("launcher.commands")
 
-local YABAI_BIN = "/opt/homebrew/bin/yabai"
-
 local chooser
 local appWatcher
 local registry = {}
 local pendingLaunches = {}
-local focusTasks = {}
 
 local function openApp(path, bundleId)
 	-- Avoid recording the same launch twice when the application watcher fires.
@@ -37,22 +36,11 @@ local function launchOrFocusApp(handler)
 		return
 	end
 
-	local task
-	task = hs.task.new(YABAI_BIN, function(exitCode)
-		if focusTasks[handler.bundleId] == task then
-			focusTasks[handler.bundleId] = nil
-		end
-		if exitCode ~= 0 then
+	yabai.focusWindow(window:id(), function(succeeded)
+		if not succeeded then
 			openApp(handler.path, handler.bundleId)
 		end
-	end, { "-m", "window", "--focus", tostring(window:id()) })
-
-	if not task then
-		openApp(handler.path, handler.bundleId)
-		return
-	end
-	focusTasks[handler.bundleId] = task
-	task:start()
+	end)
 end
 
 local function buildChoices()
@@ -134,14 +122,7 @@ end
 local database = db.open()
 frecency.init(database)
 
-chooser = hs.chooser.new(onChoice)
-chooser:placeholderText("Search apps and commands…")
-chooser:searchSubText(false)
-chooser:width(config.chooser.width)
-chooser:rows(config.chooser.rows)
-chooser:bgDark(true)
-chooser:fgColor(config.chooser.fgColor)
-chooser:subTextColor(config.chooser.subTextColor)
+chooser = chooserLib.new(onChoice, config.chooser)
 
 apps.start(function()
 	if chooser:isVisible() then

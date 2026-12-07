@@ -1,3 +1,4 @@
+local chooserLib = require("lib.chooser")
 local config = require("clipboard.constants")
 
 local Search = {}
@@ -58,15 +59,7 @@ end
 
 function Search.init(database)
 	db = database
-
-	chooser = hs.chooser.new(onChoice)
-	chooser:placeholderText("Search clipboard…")
-	chooser:searchSubText(false)
-	chooser:width(config.chooser.width)
-	chooser:rows(config.chooser.rows)
-	chooser:bgDark(true)
-	chooser:fgColor(config.chooser.fgColor)
-	chooser:subTextColor(config.chooser.subTextColor)
+	chooser = chooserLib.new(onChoice, config.chooser)
 end
 
 function Search.show()

@@ -1,7 +1,6 @@
 local socket = require("lib.socket")
+local yabai = require("lib.yabai")
 local view = require("menubar.view")
-
-local YABAI_BIN = "/opt/homebrew/bin/yabai"
 
 local state = {
 	workspaces = {},
@@ -11,28 +10,6 @@ local state = {
 	layout = "tiling",
 	caffeinate = { display = false, system = false },
 }
-
-local activeQueries = {}
-
-local function queryYabai(selector, onDone)
-	local task
-	task = hs.task.new(YABAI_BIN, function(exitCode, stdout)
-		activeQueries[task] = nil
-		if exitCode ~= 0 or stdout == "" then
-			onDone(nil)
-			return
-		end
-		local ok, data = pcall(hs.json.decode, stdout)
-		onDone(ok and data or nil)
-	end, { "-m", "query", selector })
-
-	if not task then
-		onDone(nil)
-		return
-	end
-	activeQueries[task] = true
-	task:start()
-end
 
 local function applyTopology(spaces, displays)
 	spaces = spaces or {}
@@ -111,10 +88,10 @@ refreshTopology = function()
 		end
 	end
 
-	queryYabai("--spaces", function(data)
+	yabai.queryAsync("--spaces", function(data)
 		complete("spaces", data)
 	end)
-	queryYabai("--displays", function(data)
+	yabai.queryAsync("--displays", function(data)
 		complete("displays", data)
 	end)
 end

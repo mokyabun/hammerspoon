@@ -1,4 +1,4 @@
-local FRemap = require("remap.foundation_remapping")
+local FRemap = require("lib.foundation_remapping")
 
 local remapper = FRemap.new()
 

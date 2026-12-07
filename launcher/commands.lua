@@ -1,9 +1,26 @@
 local colors = require("lib.colors")
 local notify = require("lib.notify")
 local socket = require("lib.socket")
+local yabai = require("lib.yabai")
 local palette = colors.dracula
 
+local SKHD_BIN = "/opt/homebrew/bin/skhd"
+
 local activeTasks = {}
+
+local function runTask(bin, args, onExit)
+	local task
+	task = hs.task.new(bin, function(exitCode, stdout, stderr)
+		activeTasks[task] = nil
+		if onExit then
+			onExit(exitCode, stdout, stderr)
+		end
+	end, args)
+	if task then
+		activeTasks[task] = true
+		task:start()
+	end
+end
 
 local function getCaffeinate(key)
 	return hs.caffeinate.get(key)
@@ -44,9 +61,7 @@ local function notifyCaffeinate(mode)
 end
 
 local function restartService(bin, name, icon, logName)
-	local task
-	task = hs.task.new(bin, function(exitCode)
-		activeTasks[task] = nil
+	runTask(bin, { "--restart-service" }, function(exitCode)
 		local succeeded = exitCode == 0
 		notify.show({
 			icon = icon,
@@ -54,11 +69,7 @@ local function restartService(bin, name, icon, logName)
 			subtitle = succeeded and "Config reloaded" or ("Check " .. logName),
 			color = succeeded and palette.purple or palette.red,
 		})
-	end, { "--restart-service" })
-	if task then
-		activeTasks[task] = true
-		task:start()
-	end
+	end)
 end
 
 return {
@@ -109,14 +120,14 @@ return {
 		text = "Reload yabai",
 		subText = "System",
 		fn = function()
-			restartService("/opt/homebrew/bin/yabai", "yabai", "YB", "/tmp/yabai_" .. os.getenv("USER") .. ".err.log")
+			restartService(yabai.BIN, "yabai", "YB", "/tmp/yabai_" .. os.getenv("USER") .. ".err.log")
 		end,
 	},
 	{
 		text = "Reload skhd",
 		subText = "System",
 		fn = function()
-			restartService("/opt/homebrew/bin/skhd", "skhd", "SK", "/tmp/skhd_" .. os.getenv("USER") .. ".err.log")
+			restartService(SKHD_BIN, "skhd", "SK", "/tmp/skhd_" .. os.getenv("USER") .. ".err.log")
 		end,
 	},
 	{
@@ -143,13 +154,13 @@ return {
 	{
 		text = "Toggle Caffeinate (System Only)",
 		subText = function()
-			if hs.caffeinate.get("displayIdle") then
+			if getCaffeinate("displayIdle") then
 				return "Caffeinate: On"
 			end
-			return hs.caffeinate.get("systemIdle") and "Caffeinate: On (system only)" or "Caffeinate: Off"
+			return getCaffeinate("systemIdle") and "Caffeinate: On (system only)" or "Caffeinate: Off"
 		end,
 		fn = function()
-			local enabled = hs.caffeinate.get("displayIdle") or not hs.caffeinate.get("systemIdle")
+			local enabled = getCaffeinate("displayIdle") or not getCaffeinate("systemIdle")
 			hs.caffeinate.set("displayIdle", false)
 			hs.caffeinate.set("systemIdle", enabled, true)
 			publishCaffeinate()
@@ -162,34 +173,32 @@ return {
 		text = "Make RAM Disk",
 		subText = "Create 16 GB RAM disk at /Volumes/RAMDisk",
 		fn = function()
-			hs.task
-				.new(
-					"/bin/sh",
-					function()
-						notify.show({
-							icon = "RD",
-							title = "RAM Disk Ready",
-							subtitle = "/Volumes/RAMDisk",
-							color = palette.cyan,
-						})
-					end,
-					{ "-c", 'diskutil erasevolume HFS+ "RAMDisk" $(hdiutil attach -nomount ram://67108864)' }
-				)
-				:start()
+			runTask(
+				"/bin/sh",
+				{ "-c", 'diskutil erasevolume HFS+ "RAMDisk" $(hdiutil attach -nomount ram://67108864)' },
+				function()
+					notify.show({
+						icon = "RD",
+						title = "RAM Disk Ready",
+						subtitle = "/Volumes/RAMDisk",
+						color = palette.cyan,
+					})
+				end
+			)
 		end,
 	},
 	{
 		text = "Eject RAM Disk",
 		subText = "Eject /Volumes/RAMDisk",
 		fn = function()
-			hs.task.new("/bin/sh", function()
+			runTask("/bin/sh", { "-c", "diskutil eject RAMDisk" }, function()
 				notify.show({
 					icon = "RD",
 					title = "RAM Disk Ejected",
 					subtitle = "/Volumes/RAMDisk",
 					color = palette.orange,
 				})
-			end, { "-c", "diskutil eject RAMDisk" }):start()
+			end)
 		end,
 	},
 }

@@ -12,7 +12,7 @@ Managed via [`dotori-config`](https://github.com/mokyabun/dotori-config) and pai
 - `menubar/` — Custom menu bar widget showing `yabai` spaces per display, layout state, and caffeinate status.
 - `yabai/` — Local UDP event listener (`127.0.0.1:9001`) for workspace and layout change HUD notifications.
 - `remap/` — Low-level HID key remapping for MacBook (`Caps Lock` as `Ctrl+Option` hold modifier, `Right Cmd` as `F19`).
-- `lib/` — Shared Dracula color palette, app icon cache, canvas HUD notifications, and socket router.
+- `lib/` — Shared utilities: Dracula color palette, chooser factory, SQLite helper, `yabai` CLI wrapper, app icon cache, canvas HUD notifications, UDP socket router, and HID key remapping library.
 
 ## Setup
 
@@ -34,7 +34,7 @@ Runtime SQLite databases (`launcher.db`, `clipboard.db`) are created automatical
 
 ## Credits
 
-- [`remap/foundation_remapping.lua`](./remap/foundation_remapping.lua) is from [hetima/hammerspoon-foundation_remapping](https://github.com/hetima/hammerspoon-foundation_remapping).
+- [`lib/foundation_remapping.lua`](./lib/foundation_remapping.lua) is from [hetima/hammerspoon-foundation_remapping](https://github.com/hetima/hammerspoon-foundation_remapping).
 
 ## License
 

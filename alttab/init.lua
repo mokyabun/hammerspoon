@@ -1,8 +1,7 @@
 local colors = require("lib.colors")
 local icons = require("lib.icons")
+local yabai = require("lib.yabai")
 local palette = colors.dracula
-
-local YABAI_BIN = "/opt/homebrew/bin/yabai"
 
 local PANEL_W = 340
 local ITEM_H = 54
@@ -13,22 +12,19 @@ local ICON_PAD = 11
 local TEXT_X = PAD_X + ICON_PAD + ICON_SIZE + 10
 
 local CANVAS_IDX_HIGHLIGHT_FILL = 2
-local CANVAS_IDX_HIGHLIGHT_BORDER = 3
-local CANVAS_IDX_ITEMS_START = 4
+local CANVAS_IDX_ITEMS_START = 3
 local CANVAS_ELEMENTS_PER_ITEM = 3
 
 local windowList = {}
 local selectedIndex = 1
 local isActive = false
 local switcherCanvas = nil
-local focusTask
 
 local function queryWindows(includeAllWorkspaces)
-	local flag = includeAllWorkspaces and "" or " --space"
-	local output = hs.execute(YABAI_BIN .. " -m query --windows" .. flag)
+	local args = includeAllWorkspaces and { "--windows" } or { "--windows", "--space" }
+	local rows = yabai.querySync(args)
 	local windows = {}
-	local ok, rows = pcall(hs.json.decode, output)
-	if not ok or type(rows) ~= "table" then
+	if not rows then
 		return windows
 	end
 	for _, row in ipairs(rows) do
@@ -86,12 +82,6 @@ local function buildCanvas()
 		type = "rectangle",
 		action = "fill",
 		fillColor = palette.currentLine,
-		frame = { x = 0, y = PAD_Y, w = PANEL_W, h = ITEM_H },
-	})
-
-	switcherCanvas:appendElements({
-		type = "rectangle",
-		action = "skip",
 		frame = { x = 0, y = PAD_Y, w = PANEL_W, h = ITEM_H },
 	})
 
@@ -190,16 +180,7 @@ end
 
 local function confirmSelection()
 	if isActive and #windowList > 0 then
-		local task
-		task = hs.task.new(YABAI_BIN, function()
-			if focusTask == task then
-				focusTask = nil
-			end
-		end, { "-m", "window", "--focus", windowList[selectedIndex].windowId })
-		if task then
-			focusTask = task
-			task:start()
-		end
+		yabai.focusWindow(windowList[selectedIndex].windowId)
 	end
 	destroySwitcher()
 end
