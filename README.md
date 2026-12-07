@@ -23,11 +23,11 @@ Requirements:
 - [`yabai`](https://github.com/koekeishiya/yabai) (and optionally `skhd`)
 - `JetBrainsMono Nerd Font`
 
-Clone into `~/.config/hammerspoon` and point Hammerspoon at a host entrypoint (`macbook_init.lua` or `macmini_init.lua`):
+Clone into `~/.config/hammerspoon` and point Hammerspoon at `init.lua` (`remap/macbook.lua` is loaded automatically on MacBooks via `pmset`):
 
 ```bash
 git clone https://github.com/mokyabun/hammerspoon ~/.config/hammerspoon
-defaults write org.hammerspoon.Hammerspoon MJConfigFile "$HOME/.config/hammerspoon/macbook_init.lua"
+defaults write org.hammerspoon.Hammerspoon MJConfigFile "$HOME/.config/hammerspoon/init.lua"
 ```
 
 Runtime SQLite databases (`launcher.db`, `clipboard.db`) are created automatically under `data/` and ignored by Git.
