@@ -1,5 +1,5 @@
-local config = require("launcher.constants")
-local blacklist = require("launcher.blacklist")
+local config = require("modules.launcher.constants")
+local blacklist = require("modules.launcher.blacklist")
 local icons = require("lib.icons")
 
 local Apps = {}
@@ -116,6 +116,7 @@ function Apps.start(onReady)
 end
 
 function Apps.stop()
+	icons.cancelPrefetch()
 	for _, watcher in ipairs(dirWatchers) do
 		watcher:stop()
 	end

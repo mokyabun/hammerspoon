@@ -1,6 +1,9 @@
 local socket = require("lib.socket")
 local yabai = require("lib.yabai")
-local view = require("menubar.view")
+local view = require("modules.menubar.view")
+
+local Menubar = {}
+local started = false
 
 local state = {
 	workspaces = {},
@@ -108,11 +111,6 @@ local function refreshView()
 	view.refresh(state)
 end
 
-refreshCaffeinate()
-
-view.init(state)
-refreshTopology()
-
 -- Clock: use a new one-shot timer for every tick so delayed callbacks never
 -- make the clock drift away from wall-clock minute boundaries.
 local clockTimer
@@ -127,8 +125,6 @@ local function scheduleClock()
 		scheduleClock()
 	end)
 end
-
-scheduleClock()
 
 -- Display changes arrive in bursts after wake. Coalesce normal screen events,
 -- then reload once after the external displays have had time to settle.
@@ -161,37 +157,97 @@ local function scheduleWakeReload()
 	end)
 end
 
--- Wake from sleep: refresh immediately, then perform one clean reload 10 seconds
--- after the latest wake event. Both wake events may fire for the same resume.
-local caffeWatcher = hs.caffeinate.watcher.new(function(event)
-	if event == hs.caffeinate.watcher.systemDidWake or event == hs.caffeinate.watcher.screensDidWake then
-		refreshView()
-		scheduleClock()
-		scheduleWakeReload()
+local caffeWatcher
+local screenWatcher
+
+local function onWorkspace(_, workspace)
+	state.focused = workspace
+	view.refresh(state)
+	refreshTopology()
+end
+
+local function onRefresh()
+	refreshTopology()
+end
+
+local function onLayout(_, layout)
+	state.layout = layout
+	refreshView()
+end
+
+local function onCaffeinate()
+	refreshView()
+end
+
+function Menubar.start()
+	if started then
+		return
 	end
-end)
-caffeWatcher:start()
+	started = true
 
--- Screen layout changes: wait for the current burst of display events to settle.
-local screenWatcher = hs.screen.watcher.new(function()
-	scheduleScreenRefresh()
-end)
-screenWatcher:start()
+	refreshCaffeinate()
+	view.init(state)
+	refreshTopology()
+	scheduleClock()
 
--- yabai events
-socket
-	.on("yabai", "ws", function(_, workspace)
-		state.focused = workspace
-		view.refresh(state)
-		refreshTopology()
+	-- Wake from sleep: refresh immediately, then perform one clean reload 10 seconds
+	-- after the latest wake event. Both wake events may fire for the same resume.
+	caffeWatcher = hs.caffeinate.watcher.new(function(event)
+		if event == hs.caffeinate.watcher.systemDidWake or event == hs.caffeinate.watcher.screensDidWake then
+			refreshView()
+			scheduleClock()
+			scheduleWakeReload()
+		end
 	end)
-	.on("yabai", "refresh", function()
-		refreshTopology()
+	caffeWatcher:start()
+
+	-- Screen layout changes: wait for the current burst of display events to settle.
+	screenWatcher = hs.screen.watcher.new(function()
+		scheduleScreenRefresh()
 	end)
-	.on("yabai", "layout", function(_, layout)
-		state.layout = layout
-		refreshView()
-	end)
-	.on("system", "caffeinate", function()
-		refreshView()
-	end)
+	screenWatcher:start()
+
+	socket
+		.on("yabai", "ws", onWorkspace)
+		.on("yabai", "refresh", onRefresh)
+		.on("yabai", "layout", onLayout)
+		.on("system", "caffeinate", onCaffeinate)
+end
+
+function Menubar.stop()
+	if not started then
+		return
+	end
+	started = false
+
+	if clockTimer then
+		clockTimer:stop()
+		clockTimer = nil
+	end
+	if screenRefreshTimer then
+		screenRefreshTimer:stop()
+		screenRefreshTimer = nil
+	end
+	if wakeReloadTimer then
+		wakeReloadTimer:stop()
+		wakeReloadTimer = nil
+	end
+	if caffeWatcher then
+		caffeWatcher:stop()
+		caffeWatcher = nil
+	end
+	if screenWatcher then
+		screenWatcher:stop()
+		screenWatcher = nil
+	end
+
+	socket
+		.off("yabai", "ws", onWorkspace)
+		.off("yabai", "refresh", onRefresh)
+		.off("yabai", "layout", onLayout)
+		.off("system", "caffeinate", onCaffeinate)
+
+	view.destroy()
+end
+
+return Menubar

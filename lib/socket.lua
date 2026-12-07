@@ -37,6 +37,23 @@ end
 
 EventRouter.register = EventRouter.on
 
+function EventRouter.off(namespace, action, handler)
+	local bucket = EventRouter._handlers[namespace]
+	if not bucket then
+		return EventRouter
+	end
+	local list = bucket[action]
+	if not list then
+		return EventRouter
+	end
+	for i = #list, 1, -1 do
+		if list[i] == handler then
+			table.remove(list, i)
+		end
+	end
+	return EventRouter
+end
+
 function EventRouter.start(port)
 	if port then
 		EventRouter.port = port
@@ -55,6 +72,14 @@ function EventRouter.start(port)
 	end)
 	EventRouter._socket = socket
 	socket:listen(EventRouter.port):receive()
+	return EventRouter
+end
+
+function EventRouter.stop()
+	if EventRouter._socket then
+		EventRouter._socket:close()
+		EventRouter._socket = nil
+	end
 	return EventRouter
 end
 

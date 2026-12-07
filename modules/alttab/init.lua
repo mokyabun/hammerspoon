@@ -187,7 +187,11 @@ end
 
 local ESCAPE_KEYCODE = 53
 
-local tapKeyDown = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
+local AltTab = {}
+local tapKeyDown
+local tapFlagsChanged
+
+local function handleKeyDown(event)
 	local flags = event:getFlags()
 	local chars = event:getCharacters()
 	local keyCode = event:getKeyCode()
@@ -212,19 +216,33 @@ local tapKeyDown = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function
 	end
 
 	return false
-end)
+end
 
-local tapFlagsChanged = hs.eventtap.new({ hs.eventtap.event.types.flagsChanged }, function(event)
+local function handleFlagsChanged(event)
 	if isActive and not event:getFlags()["cmd"] then
 		confirmSelection()
 	end
 	return false
-end)
+end
 
-tapKeyDown:start()
-tapFlagsChanged:start()
+function AltTab.start()
+	if tapKeyDown then
+		return
+	end
+	tapKeyDown = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, handleKeyDown):start()
+	tapFlagsChanged = hs.eventtap.new({ hs.eventtap.event.types.flagsChanged }, handleFlagsChanged):start()
+end
 
-return {
-	keyDown = tapKeyDown,
-	flagsChanged = tapFlagsChanged,
-}
+function AltTab.stop()
+	if tapKeyDown then
+		tapKeyDown:stop()
+		tapKeyDown = nil
+	end
+	if tapFlagsChanged then
+		tapFlagsChanged:stop()
+		tapFlagsChanged = nil
+	end
+	destroySwitcher()
+end
+
+return AltTab

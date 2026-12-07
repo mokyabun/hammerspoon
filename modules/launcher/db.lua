@@ -1,5 +1,5 @@
 local dbLib = require("lib.db")
-local config = require("launcher.constants")
+local config = require("modules.launcher.constants")
 
 local LauncherDb = {}
 local db

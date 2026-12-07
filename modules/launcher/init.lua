@@ -1,13 +1,16 @@
 local chooserLib = require("lib.chooser")
 local yabai = require("lib.yabai")
-local config = require("launcher.constants")
-local db = require("launcher.db")
-local apps = require("launcher.apps")
-local frecency = require("launcher.frecency")
-local commands = require("launcher.commands")
+local config = require("modules.launcher.constants")
+local db = require("modules.launcher.db")
+local apps = require("modules.launcher.apps")
+local frecency = require("modules.launcher.frecency")
+local commands = require("modules.launcher.commands")
 
+local Launcher = {}
 local chooser
 local appWatcher
+local hotkey
+local started = false
 local registry = {}
 local pendingLaunches = {}
 
@@ -119,29 +122,63 @@ local function toggle()
 	show()
 end
 
-local database = db.open()
-frecency.init(database)
-
-chooser = chooserLib.new(onChoice, config.chooser)
-
-apps.start(function()
-	if chooser:isVisible() then
-		chooser:choices(buildChoices())
+function Launcher.start()
+	if started then
+		return
 	end
-end)
+	started = true
 
-appWatcher = hs.application.watcher.new(function(_, event, app)
-	if event == hs.application.watcher.launched and app then
-		local bundleId = app:bundleID()
-		if bundleId then
-			if pendingLaunches[bundleId] then
-				pendingLaunches[bundleId] = nil
-			else
-				frecency.record(bundleId)
+	local database = db.open()
+	frecency.init(database)
+
+	chooser = chooserLib.new(onChoice, config.chooser)
+
+	apps.start(function()
+		if chooser and chooser:isVisible() then
+			chooser:choices(buildChoices())
+		end
+	end)
+
+	appWatcher = hs.application.watcher.new(function(_, event, app)
+		if event == hs.application.watcher.launched and app then
+			local bundleId = app:bundleID()
+			if bundleId then
+				if pendingLaunches[bundleId] then
+					pendingLaunches[bundleId] = nil
+				else
+					frecency.record(bundleId)
+				end
 			end
 		end
-	end
-end)
-appWatcher:start()
+	end)
+	appWatcher:start()
 
-hs.hotkey.bind(config.hotkey.mods, config.hotkey.key, toggle)
+	hotkey = hs.hotkey.bind(config.hotkey.mods, config.hotkey.key, toggle)
+end
+
+function Launcher.stop()
+	if not started then
+		return
+	end
+	started = false
+
+	if hotkey then
+		hotkey:delete()
+		hotkey = nil
+	end
+	if appWatcher then
+		appWatcher:stop()
+		appWatcher = nil
+	end
+	apps.stop()
+	if chooser then
+		chooser:hide()
+		chooser:delete()
+		chooser = nil
+	end
+	db.close()
+	registry = {}
+	pendingLaunches = {}
+end
+
+return Launcher

@@ -1,4 +1,4 @@
-local config = require("clipboard.constants")
+local config = require("modules.clipboard.constants")
 
 local Watcher = {}
 
@@ -55,6 +55,7 @@ end
 function Watcher.stop()
 	if timer then
 		timer:stop()
+		timer = nil
 	end
 end
 

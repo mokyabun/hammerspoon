@@ -1,5 +1,5 @@
 local chooserLib = require("lib.chooser")
-local config = require("clipboard.constants")
+local config = require("modules.clipboard.constants")
 
 local Search = {}
 
@@ -65,6 +65,16 @@ end
 function Search.show()
 	chooser:choices(buildChoices())
 	chooser:show()
+end
+
+function Search.destroy()
+	if chooser then
+		chooser:hide()
+		chooser:delete()
+		chooser = nil
+	end
+	db = nil
+	rowIdByUuid = {}
 end
 
 return Search

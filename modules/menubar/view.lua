@@ -1,4 +1,4 @@
-local C = require("menubar.constants")
+local C = require("modules.menubar.constants")
 
 local View = {}
 

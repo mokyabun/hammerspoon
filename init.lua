@@ -1,15 +1,22 @@
 require("hs.ipc")
-require("yabai")
-require("alttab")
-require("launcher")
-require("clipboard")
-require("menubar")
 
-local function isMacBook()
-	local output = hs.execute("/usr/bin/pmset -g batt") or ""
-	return output:find("InternalBattery", 1, true) ~= nil
+local host = require("lib.host")
+local socket = require("lib.socket")
+
+local active = {
+	require("modules.yabai"),
+	require("modules.alttab"),
+	require("modules.launcher"),
+	require("modules.clipboard"),
+	require("modules.menubar"),
+}
+
+if host.isMacBook() then
+	active[#active + 1] = require("modules.remap")
 end
 
-if isMacBook() then
-	require("remap.macbook")
+for _, mod in ipairs(active) do
+	mod.start()
 end
+
+socket.start()

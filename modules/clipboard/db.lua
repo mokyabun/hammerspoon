@@ -1,5 +1,5 @@
 local dbLib = require("lib.db")
-local config = require("clipboard.constants")
+local config = require("modules.clipboard.constants")
 
 local ClipboardDb = {}
 local db
