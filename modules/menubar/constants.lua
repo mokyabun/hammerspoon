@@ -25,6 +25,7 @@ return {
 	-- Colors
 	BG = palette.background,
 	ACTIVE_BG = palette.currentLine,
+	VISIBLE_BG = colors.withAlpha(palette.currentLine, 0.45),
 	DIV = palette.currentLine,
 	TEXT = palette.foreground,
 	MUTED = palette.comment,
