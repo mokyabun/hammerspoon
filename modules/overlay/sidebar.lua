@@ -1,10 +1,10 @@
-local C = require("modules.menubar.constants")
+local C = require("modules.overlay.constants")
+local Canvas = require("modules.overlay.canvas")
 
-local View = {}
+local Sidebar = {}
 
--- entries[screen id] = { canvas, screen, h, renderKey, hidden }
+-- entries[screen id] = { canvas, canvases, h, renderKey, hidden }
 local entries = {}
-local screenLayout = nil
 
 local DAYS = { "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT" }
 
@@ -67,9 +67,7 @@ local function buildElements(h, workspaces, statuses, caffeineText, caffeineColo
 	local clock = clockTexts()
 
 	local elements = {
-		-- Round the left edge, then fill the right edge back to square corners.
-		rectElement({ x = 0, y = 0, w = w, h = h }, C.BG, C.RADIUS),
-		rectElement({ x = C.RADIUS, y = 0, w = w - C.RADIUS, h = h }, C.BG),
+		rectElement({ x = 0, y = 0, w = w, h = h }, C.BG),
 	}
 	local function add(element)
 		elements[#elements + 1] = element
@@ -116,18 +114,6 @@ local function buildElements(h, workspaces, statuses, caffeineText, caffeineColo
 	return elements
 end
 
-local function setHidden(entry, hidden)
-	if entry.hidden == hidden then
-		return
-	end
-	entry.hidden = hidden
-	if hidden then
-		entry.canvas:hide()
-	else
-		entry.canvas:show()
-	end
-end
-
 local function render(entry, state)
 	local workspaces = state.workspacesByScreen[entry.id] or state.workspaces
 	local statuses = {}
@@ -143,65 +129,40 @@ local function render(entry, state)
 		entry.canvas:replaceElements(buildElements(entry.h, workspaces, statuses, caffeineText, caffeineColor))
 	end
 
-	setHidden(entry, state.fullscreenByScreen[entry.id] == true)
-end
-
-local function layoutKey(screens)
-	local parts = {}
-	for i, screen in ipairs(screens) do
-		local f = screen:fullFrame()
-		parts[i] = string.format("%d@%d,%d,%d,%d", screen:id(), f.x, f.y, f.w, f.h)
-	end
-	return table.concat(parts, ";")
+	Canvas.setHidden(entry, state.fullscreenByScreen[entry.id] == true)
 end
 
 local function createEntry(screen)
 	local sf = screen:fullFrame()
-	local canvas = hs.canvas.new({
+	local canvas = Canvas.new({
 		x = sf.x + sf.w - C.MARGIN_X - C.BAR_W,
 		y = sf.y,
 		w = C.BAR_W,
 		h = sf.h,
 	})
-	canvas:level(hs.canvas.windowLevels["mainMenu"])
-	canvas:behavior({ "canJoinAllSpaces", "stationary" })
-	return { canvas = canvas, id = screen:id(), h = sf.h, hidden = true }
+	return { canvas = canvas, canvases = { canvas }, id = screen:id(), h = sf.h, hidden = true }
 end
 
-function View.destroy()
-	for _, entry in pairs(entries) do
-		entry.canvas:hide()
-		entry.canvas:delete()
-	end
+function Sidebar.destroy()
+	Canvas.destroyAll(entries)
 	entries = {}
-	screenLayout = nil
 end
 
--- A canvas that joins every Space can leave a stale copy behind when macOS moves
--- screens between Spaces while displays reconnect after wake, and moving that canvas
--- makes the copies overlap. So bars are never moved: they are deleted and recreated
--- whenever the screen layout changes, or always when `force` is set.
-function View.rebuild(state, force)
-	local screens = hs.screen.allScreens()
-	local layout = layoutKey(screens)
-	if force or layout ~= screenLayout then
-		View.destroy()
-		screenLayout = layout
-		for _, screen in ipairs(screens) do
-			local entry = createEntry(screen)
-			entries[entry.id] = entry
-		end
+function Sidebar.rebuild(screens)
+	Sidebar.destroy()
+	for _, screen in ipairs(screens) do
+		local entry = createEntry(screen)
+		entries[entry.id] = entry
 	end
-	View.refresh(state)
 end
 
-function View.refresh(state)
+function Sidebar.refresh(state)
 	for _, entry in pairs(entries) do
 		render(entry, state)
 	end
 end
 
-function View.refreshClock()
+function Sidebar.refreshClock()
 	local texts = clockTexts()
 	for _, entry in pairs(entries) do
 		entry.canvas["day"].text = texts.day
@@ -210,4 +171,4 @@ function View.refreshClock()
 	end
 end
 
-return View
+return Sidebar

@@ -1,8 +1,9 @@
 local socket = require("lib.socket")
 local yabai = require("lib.yabai")
-local view = require("modules.menubar.view")
+local sidebar = require("modules.overlay.sidebar")
+local corners = require("modules.overlay.corners")
 
-local Menubar = {}
+local Overlay = {}
 local started = false
 local asleep = false
 
@@ -56,6 +57,11 @@ local function applyTopology(spaces)
 	state.fullscreenByScreen = fullscreenByScreen
 end
 
+local function render()
+	sidebar.refresh(state)
+	corners.refresh(state)
+end
+
 local inFlight, queued, queuedWithDisplays = false, false, false
 local refreshTopology
 
@@ -82,7 +88,7 @@ refreshTopology = function(withDisplays)
 		end
 		if spaces and started then
 			applyTopology(spaces)
-			view.refresh(state)
+			render()
 		end
 		if queued then
 			local again = queuedWithDisplays
@@ -125,14 +131,36 @@ local function scheduleClock()
 	stopClock()
 	local delay = 60 - (hs.timer.secondsSinceEpoch() % 60)
 	clockTimer = hs.timer.doAfter(delay, function()
-		view.refreshClock()
+		sidebar.refreshClock()
 		scheduleClock()
 	end)
 end
 
+local screenLayout
+
+local function layoutKey(screens)
+	local parts = {}
+	for i, screen in ipairs(screens) do
+		local f = screen:fullFrame()
+		parts[i] = string.format("%d@%d,%d,%d,%d", screen:id(), f.x, f.y, f.w, f.h)
+	end
+	return table.concat(parts, ";")
+end
+
+-- A canvas that joins every Space can leave a stale copy behind when macOS moves
+-- screens between Spaces while displays reconnect after wake, and moving that canvas
+-- makes the copies overlap. So canvases are never moved: they are deleted and
+-- recreated whenever the screen layout changes, or always when `force` is set.
 local function rebuild(force)
 	refreshCaffeinate()
-	view.rebuild(state, force)
+	local screens = hs.screen.allScreens()
+	local layout = layoutKey(screens)
+	if force or layout ~= screenLayout then
+		screenLayout = layout
+		sidebar.rebuild(screens)
+		corners.rebuild(screens)
+	end
+	render()
 	refreshTopology(true)
 end
 
@@ -206,7 +234,7 @@ local function onWorkspace(_, workspace)
 		end
 	end
 	state.visible[workspace] = true
-	view.refresh(state)
+	render()
 	refreshTopology(false)
 end
 
@@ -216,10 +244,10 @@ end
 
 local function onCaffeinate()
 	refreshCaffeinate()
-	view.refresh(state)
+	render()
 end
 
-function Menubar.start()
+function Overlay.start()
 	if started then
 		return
 	end
@@ -245,7 +273,7 @@ function Menubar.start()
 		.on("system", "caffeinate", onCaffeinate)
 end
 
-function Menubar.stop()
+function Overlay.stop()
 	if not started then
 		return
 	end
@@ -267,7 +295,9 @@ function Menubar.stop()
 		.off("yabai", "refresh", onRefresh)
 		.off("system", "caffeinate", onCaffeinate)
 
-	view.destroy()
+	sidebar.destroy()
+	corners.destroy()
+	screenLayout = nil
 end
 
-return Menubar
+return Overlay

@@ -8,7 +8,7 @@ local active = {
 	require("modules.alttab"),
 	require("modules.launcher"),
 	require("modules.clipboard"),
-	require("modules.menubar"),
+	require("modules.overlay"),
 }
 
 if host.isMacBook() then
