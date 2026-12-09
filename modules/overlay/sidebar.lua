@@ -6,23 +6,12 @@ local Sidebar = {}
 -- entries[screen id] = { canvas, canvases, h, renderKey, hidden }
 local entries = {}
 
-local DAYS = { "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT" }
-
 local function styled(str, size, color)
 	return hs.styledtext.new(str, {
 		font = { name = C.FONT, size = size },
 		color = color,
 		paragraphStyle = { alignment = "center" },
 	})
-end
-
-local function clockTexts()
-	local t = os.time()
-	return {
-		day = styled(DAYS[tonumber(os.date("%w", t)) + 1], C.DAY_SIZE, C.DIM),
-		date = styled(os.date("%m.%d", t), C.DATE_SIZE, C.MUTED),
-		clock = styled(os.date("%H:%M", t), C.TIME_SIZE, C.TEXT),
-	}
 end
 
 local function caffeineStatus(caffeine)
@@ -64,7 +53,6 @@ end
 
 local function buildElements(h, workspaces, statuses, caffeineText, caffeineColor)
 	local w = C.BAR_W
-	local clock = clockTexts()
 
 	local elements = {
 		rectElement({ x = 0, y = 0, w = w, h = h }, C.BG),
@@ -76,14 +64,6 @@ local function buildElements(h, workspaces, statuses, caffeineText, caffeineColo
 		add(rectElement({ x = 6, y = dy, w = w - 12, h = C.DIV_H }, C.DIV))
 	end
 
-	local top = C.PAD + C.MARGIN_Y
-	add(textElement(clock.day, C.DAY_SIZE, top, "day"))
-	add(textElement(clock.date, C.DATE_SIZE, top + C.ITEM_H, "date"))
-	add(textElement(clock.clock, C.TIME_SIZE, top + 2 * C.ITEM_H, "clock"))
-
-	local topDiv = top + 3 * C.ITEM_H + C.SECTION_GAP
-	divLine(topDiv)
-
 	local botDiv = h - C.PAD - C.ITEM_H - C.SECTION_GAP - C.DIV_H
 	divLine(botDiv)
 	add(textElement(
@@ -92,8 +72,8 @@ local function buildElements(h, workspaces, statuses, caffeineText, caffeineColo
 		botDiv + C.DIV_H + C.SECTION_GAP
 	))
 
-	-- Workspaces, vertically centered between the dividers.
-	local midStart = topDiv + C.DIV_H + C.SECTION_GAP
+	-- Workspaces, vertically centered above the divider.
+	local midStart = C.PAD + C.MARGIN_Y
 	local midEnd = botDiv - C.SECTION_GAP
 	local count = #workspaces
 	local blockH = count * C.ITEM_H + math.max(0, count - 1) * C.ITEM_GAP
@@ -159,15 +139,6 @@ end
 function Sidebar.refresh(state)
 	for _, entry in pairs(entries) do
 		render(entry, state)
-	end
-end
-
-function Sidebar.refreshClock()
-	local texts = clockTexts()
-	for _, entry in pairs(entries) do
-		entry.canvas["day"].text = texts.day
-		entry.canvas["date"].text = texts.date
-		entry.canvas["clock"].text = texts.clock
 	end
 end
 

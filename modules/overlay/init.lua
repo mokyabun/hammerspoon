@@ -119,26 +119,6 @@ local function refreshCaffeinate()
 	}
 end
 
--- Clock: use a new one-shot timer for every tick so delayed callbacks never
--- make the clock drift away from wall-clock minute boundaries.
-local clockTimer
-
-local function stopClock()
-	if clockTimer then
-		clockTimer:stop()
-		clockTimer = nil
-	end
-end
-
-local function scheduleClock()
-	stopClock()
-	local delay = 60 - (hs.timer.secondsSinceEpoch() % 60)
-	clockTimer = hs.timer.doAfter(delay, function()
-		sidebar.refreshClock()
-		scheduleClock()
-	end)
-end
-
 local screenLayout
 
 local function layoutKey(screens)
@@ -199,7 +179,6 @@ local function onWake()
 	asleep = false
 	cancelPendingRebuilds()
 	rebuild(true)
-	scheduleClock()
 	for _, delay in ipairs(WAKE_REBUILD_DELAYS) do
 		wakeTimers[#wakeTimers + 1] = hs.timer.doAfter(delay, function()
 			rebuild(true)
@@ -210,7 +189,6 @@ end
 local function onSleep()
 	asleep = true
 	cancelPendingRebuilds()
-	stopClock()
 end
 
 local powerEvents = {
@@ -286,7 +264,6 @@ function Overlay.start()
 	started = true
 
 	rebuild(true)
-	scheduleClock()
 
 	caffeWatcher = hs.caffeinate.watcher.new(function(event)
 		local handler = powerEvents[event]
@@ -313,7 +290,6 @@ function Overlay.stop()
 	end
 	started = false
 
-	stopClock()
 	cancelPendingRebuilds()
 	if caffeWatcher then
 		caffeWatcher:stop()

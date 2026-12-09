@@ -19,9 +19,6 @@ return {
 	-- Typography
 	FONT = "JetBrainsMono Nerd Font",
 	WS_SIZE = 12,
-	TIME_SIZE = 13,
-	DATE_SIZE = 11,
-	DAY_SIZE = 10,
 	CAFFEINE_SIZE = 10,
 
 	-- Colors: menu bar grays, Iceberg accents.
