@@ -4,7 +4,6 @@ local host = require("lib.host")
 local socket = require("lib.socket")
 
 local active = {
-	require("modules.yabai"),
 	require("modules.alttab"),
 	require("modules.launcher"),
 	require("modules.clipboard"),

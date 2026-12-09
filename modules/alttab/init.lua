@@ -1,7 +1,8 @@
 local colors = require("lib.colors")
 local icons = require("lib.icons")
 local yabai = require("lib.yabai")
-local palette = colors.dracula
+local palette = colors.iceberg
+local surface = colors.surface
 
 local PANEL_W = 340
 local ITEM_H = 54
@@ -74,14 +75,14 @@ local function buildCanvas()
 	switcherCanvas:appendElements({
 		type = "rectangle",
 		action = "fill",
-		fillColor = colors.withAlpha(palette.background, 0.97),
+		fillColor = surface.background,
 		frame = { x = 0, y = 0, w = PANEL_W, h = panelH },
 	})
 
 	switcherCanvas:appendElements({
 		type = "rectangle",
 		action = "fill",
-		fillColor = palette.currentLine,
+		fillColor = surface.active,
 		frame = { x = 0, y = PAD_Y, w = PANEL_W, h = ITEM_H },
 	})
 

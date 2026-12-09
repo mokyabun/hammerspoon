@@ -1,8 +1,11 @@
+local alert = require("lib.alert")
+local colors = require("lib.colors")
 local socket = require("lib.socket")
 local yabai = require("lib.yabai")
 local sidebar = require("modules.overlay.sidebar")
 local corners = require("modules.overlay.corners")
 
+local palette = colors.iceberg
 local Overlay = {}
 local started = false
 local asleep = false
@@ -219,23 +222,52 @@ local powerEvents = {
 local caffeWatcher
 local screenWatcher
 
--- Mark the new space as the visible one on its screen right away, so the bar does
--- not wait for the yabai query to move the highlight.
-local function onWorkspace(_, workspace)
-	state.focused = workspace
-	for _, names in pairs(state.workspacesByScreen) do
+local function screenIdOf(workspace)
+	for id, names in pairs(state.workspacesByScreen) do
 		for _, name in ipairs(names) do
 			if name == workspace then
-				for _, other in ipairs(names) do
-					state.visible[other] = nil
-				end
-				break
+				return id
 			end
 		end
 	end
+end
+
+-- Mark the new space as the visible one on its screen right away, so the bar does
+-- not wait for the yabai query to move the highlight.
+local function onWorkspace(_, workspace)
+	local screenId = screenIdOf(workspace)
+	if screenId then
+		for _, other in ipairs(state.workspacesByScreen[screenId]) do
+			state.visible[other] = nil
+		end
+	end
+	state.focused = workspace
 	state.visible[workspace] = true
 	render()
 	refreshTopology(false)
+
+	alert.show({
+		title = "Workspace " .. workspace,
+		color = palette.blue,
+		screen = screenId and hs.screen.find(screenId),
+	})
+end
+
+local layoutNames = { bsp = "BSP", tiling = "BSP", floating = "Floating" }
+
+local function alertLayout(label, layout)
+	alert.show({
+		title = label .. " " .. (layoutNames[layout] or layout),
+		color = layout == "floating" and palette.cyan or palette.blue,
+	})
+end
+
+local function onLayout(_, layout)
+	alertLayout("Layout", layout)
+end
+
+local function onWindowLayout(_, layout)
+	alertLayout("Window", layout)
 end
 
 local function onRefresh()
@@ -270,6 +302,8 @@ function Overlay.start()
 	socket
 		.on("yabai", "ws", onWorkspace)
 		.on("yabai", "refresh", onRefresh)
+		.on("yabai", "layout", onLayout)
+		.on("yabai", "window-layout", onWindowLayout)
 		.on("system", "caffeinate", onCaffeinate)
 end
 
@@ -293,6 +327,8 @@ function Overlay.stop()
 	socket
 		.off("yabai", "ws", onWorkspace)
 		.off("yabai", "refresh", onRefresh)
+		.off("yabai", "layout", onLayout)
+		.off("yabai", "window-layout", onWindowLayout)
 		.off("system", "caffeinate", onCaffeinate)
 
 	sidebar.destroy()

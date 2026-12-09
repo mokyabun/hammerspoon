@@ -1,9 +1,6 @@
 local colors = require("lib.colors")
-local palette = colors.dracula
-
-local function gray(v)
-	return { red = v / 255, green = v / 255, blue = v / 255, alpha = 1 }
-end
+local palette = colors.iceberg
+local surface = colors.surface
 
 return {
 	-- Layout
@@ -27,16 +24,15 @@ return {
 	DAY_SIZE = 10,
 	CAFFEINE_SIZE = 10,
 
-	-- Colors: neutral grays matching the macOS dark menu bar, Dracula accents.
-	-- hs.canvas renders these brighter than given; 24 shows up as the menu bar's ~30.
-	BG = gray(24),
-	ACTIVE_BG = gray(50),
-	VISIBLE_BG = gray(36),
-	DIV = gray(40),
+	-- Colors: menu bar grays, Iceberg accents.
+	BG = surface.background,
+	ACTIVE_BG = surface.active,
+	VISIBLE_BG = surface.raised,
+	DIV = surface.border,
 	TEXT = palette.foreground,
-	MUTED = gray(150),
-	DIM = gray(110),
-	ACCENT = palette.purple,
+	MUTED = surface.muted,
+	DIM = surface.dim,
+	ACCENT = palette.blue,
 	GOOD = palette.green,
-	WARN = palette.yellow,
+	WARN = palette.orange,
 }

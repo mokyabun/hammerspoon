@@ -1,8 +1,8 @@
 local colors = require("lib.colors")
-local notify = require("lib.notify")
+local alert = require("lib.alert")
 local socket = require("lib.socket")
 local yabai = require("lib.yabai")
-local palette = colors.dracula
+local palette = colors.iceberg
 
 local SKHD_BIN = "/opt/homebrew/bin/skhd"
 
@@ -35,26 +35,26 @@ local function publishCaffeinate()
 	socket.send("system", "caffeinate")
 end
 
-local function notifyCaffeinate(mode)
+local function alertCaffeinate(mode)
 	if mode == "full" then
-		notify.show({
+		alert.show({
 			icon = "CA",
 			title = "Caffeinate On",
-			subtitle = "Display and system stay awake",
+			detail = "Display and system stay awake",
 			color = palette.green,
 		})
 	elseif mode == "system" then
-		notify.show({
+		alert.show({
 			icon = "SY",
 			title = "System Caffeinate On",
-			subtitle = "System stays awake, display may sleep",
-			color = palette.yellow,
+			detail = "System stays awake, display may sleep",
+			color = palette.orange,
 		})
 	else
-		notify.show({
+		alert.show({
 			icon = "ZZ",
 			title = "Caffeinate Off",
-			subtitle = "Normal sleep policy restored",
+			detail = "Normal sleep policy restored",
 			color = palette.comment,
 		})
 	end
@@ -63,11 +63,11 @@ end
 local function restartService(bin, name, icon, logName)
 	runTask(bin, { "--restart-service" }, function(exitCode)
 		local succeeded = exitCode == 0
-		notify.show({
+		alert.show({
 			icon = icon,
 			title = name .. (succeeded and " Reloaded" or " Reload Failed"),
-			subtitle = succeeded and "Config reloaded" or ("Check " .. logName),
-			color = succeeded and palette.purple or palette.red,
+			detail = succeeded and "Config reloaded" or ("Check " .. logName),
+			color = succeeded and palette.blue or palette.red,
 		})
 	end)
 end
@@ -148,7 +148,7 @@ return {
 			local enabled = not getCaffeinate("displayIdle")
 			setCaffeinate(enabled)
 			publishCaffeinate()
-			notifyCaffeinate(enabled and "full" or "off")
+			alertCaffeinate(enabled and "full" or "off")
 		end,
 	},
 	{
@@ -164,7 +164,7 @@ return {
 			hs.caffeinate.set("displayIdle", false)
 			hs.caffeinate.set("systemIdle", enabled, true)
 			publishCaffeinate()
-			notifyCaffeinate(enabled and "system" or "off")
+			alertCaffeinate(enabled and "system" or "off")
 		end,
 	},
 
@@ -177,10 +177,10 @@ return {
 				"/bin/sh",
 				{ "-c", 'diskutil erasevolume HFS+ "RAMDisk" $(hdiutil attach -nomount ram://67108864)' },
 				function()
-					notify.show({
+					alert.show({
 						icon = "RD",
 						title = "RAM Disk Ready",
-						subtitle = "/Volumes/RAMDisk",
+						detail = "/Volumes/RAMDisk",
 						color = palette.cyan,
 					})
 				end
@@ -192,11 +192,11 @@ return {
 		subText = "Eject /Volumes/RAMDisk",
 		fn = function()
 			runTask("/bin/sh", { "-c", "diskutil eject RAMDisk" }, function()
-				notify.show({
+				alert.show({
 					icon = "RD",
 					title = "RAM Disk Ejected",
-					subtitle = "/Volumes/RAMDisk",
-					color = palette.orange,
+					detail = "/Volumes/RAMDisk",
+					color = palette.purple,
 				})
 			end)
 		end,

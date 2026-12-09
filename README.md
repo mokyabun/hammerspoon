@@ -11,10 +11,9 @@ Managed via [`dotori-config`](https://github.com/mokyabun/dotori-config) and pai
   - `alttab/` — Canvas-based window switcher (`Cmd+Tab` for current space, `Cmd+Shift+Tab` for all spaces) backed by `yabai`.
   - `clipboard/` — SQLite-backed clipboard history watcher and chooser (`Option+Space`, up to 500 entries).
   - `launcher/` — Frecency-ranked application launcher and utility command palette (`Cmd+Space`).
-  - `overlay/` — Right-edge sidebar showing `yabai` spaces per display, the clock and caffeinate status, plus rounded desktop corners.
-  - `yabai/` — Local UDP event listener (`127.0.0.1:9001`) for workspace and layout change HUD notifications.
+  - `overlay/` — Right-edge sidebar showing `yabai` spaces per display, the clock and caffeinate status, rounded desktop corners, and workspace/layout alerts driven by `yabai` events over UDP (`127.0.0.1:9001`).
   - `remap/` — Feature-split keyboard remapping (`hid.lua` for `Right Cmd` → `F19` / `Caps Lock` → `F18`, `meh.lua` for `F18` hold as `Ctrl+Option`), enabled automatically on MacBooks.
-- `lib/` — Shared utilities: Dracula color palette, chooser factory, SQLite helper, host detection (`pmset`), `yabai` CLI wrapper, app icon cache, canvas HUD notifications, UDP socket router, and HID key remapping library.
+- `lib/` — Shared utilities: Iceberg accents with menu-bar grays, chooser factory, SQLite helper, host detection (`pmset`), `yabai` CLI wrapper, app icon cache, canvas HUD alerts, UDP socket router, and HID key remapping library.
 
 ## Setup
 

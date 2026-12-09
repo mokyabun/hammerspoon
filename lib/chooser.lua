@@ -1,5 +1,5 @@
 local colors = require("lib.colors")
-local palette = colors.dracula
+local palette = colors.iceberg
 
 local Chooser = {}
 
