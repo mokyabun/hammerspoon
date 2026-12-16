@@ -231,21 +231,13 @@ local function onWorkspace(_, workspace)
 	})
 end
 
-local layoutNames = { bsp = "BSP", tiling = "BSP", floating = "Floating" }
-
-local function alertLayout(label, layout)
-	alert.show({
-		title = label .. " " .. (layoutNames[layout] or layout),
-		color = layout == "floating" and palette.cyan or palette.blue,
-	})
-end
-
-local function onLayout(_, layout)
-	alertLayout("Layout", layout)
-end
+local layoutNames = { bsp = "BSP", floating = "Floating" }
 
 local function onWindowLayout(_, layout)
-	alertLayout("Window", layout)
+	alert.show({
+		title = "Window " .. (layoutNames[layout] or layout),
+		color = layout == "floating" and palette.cyan or palette.blue,
+	})
 end
 
 local function onRefresh()
@@ -279,7 +271,6 @@ function Overlay.start()
 	socket
 		.on("yabai", "ws", onWorkspace)
 		.on("yabai", "refresh", onRefresh)
-		.on("yabai", "layout", onLayout)
 		.on("yabai", "window-layout", onWindowLayout)
 		.on("system", "caffeinate", onCaffeinate)
 end
@@ -303,7 +294,6 @@ function Overlay.stop()
 	socket
 		.off("yabai", "ws", onWorkspace)
 		.off("yabai", "refresh", onRefresh)
-		.off("yabai", "layout", onLayout)
 		.off("yabai", "window-layout", onWindowLayout)
 		.off("system", "caffeinate", onCaffeinate)
 
