@@ -18,19 +18,23 @@ local CANVAS_ELEMENTS_PER_ITEM = 3
 
 local windowList = {}
 local selectedIndex = 1
-local isActive = false
+-- nil, "loading" while the yabai query runs, or "active" once the panel is shown.
+local phase = nil
+local requestId = 0
+-- Tab presses and the Cmd release that arrive before the query returns.
+local pendingSteps = 0
+local cmdReleased = false
 local switcherCanvas = nil
 
-local function queryWindows(includeAllWorkspaces)
-	local args = includeAllWorkspaces and { "--windows" } or { "--windows", "--space" }
-	local rows = yabai.querySync(args)
+local function toWindows(rows)
 	local windows = {}
-	if not rows then
-		return windows
-	end
-	for _, row in ipairs(rows) do
+	local focusedIdx = 0
+	for _, row in ipairs(rows or {}) do
 		local appName = row.app
 		if appName then
+			if row["has-focus"] then
+				focusedIdx = #windows + 1
+			end
 			local bundleID = icons.bundleID(appName)
 			windows[#windows + 1] = {
 				windowId = tostring(row.id),
@@ -40,7 +44,7 @@ local function queryWindows(includeAllWorkspaces)
 			}
 		end
 	end
-	return windows
+	return windows, focusedIdx
 end
 
 local function updateHighlight()
@@ -137,53 +141,59 @@ local function destroySwitcher()
 		switcherCanvas:delete()
 		switcherCanvas = nil
 	end
-	isActive = false
+	phase = nil
 	windowList = {}
 	selectedIndex = 1
 end
 
-local function showSwitcher(includeAllWorkspaces)
-	windowList = queryWindows(includeAllWorkspaces)
-	if #windowList == 0 then
-		return
-	end
-	isActive = true
-	local focusedWin = hs.window.focusedWindow()
-	local focusedId = focusedWin and tostring(focusedWin:id())
-	local focusedIdx = 1
-	if focusedId then
-		for i, win in ipairs(windowList) do
-			if win.windowId == focusedId then
-				focusedIdx = i
-				break
-			end
-		end
-	end
-	selectedIndex = (focusedIdx % #windowList) + 1
-	buildCanvas()
-end
-
-local function selectNext()
-	if #windowList == 0 then
-		return
-	end
-	selectedIndex = (selectedIndex % #windowList) + 1
-	updateHighlight()
-end
-
-local function selectPrev()
-	if #windowList == 0 then
-		return
-	end
-	selectedIndex = ((selectedIndex - 2) % #windowList) + 1
-	updateHighlight()
-end
-
 local function confirmSelection()
-	if isActive and #windowList > 0 then
+	if phase == "loading" then
+		cmdReleased = true
+		return
+	end
+	if phase == "active" and #windowList > 0 then
 		yabai.focusWindow(windowList[selectedIndex].windowId)
 	end
 	destroySwitcher()
+end
+
+-- The query must not block the eventtap callback: macOS disables a tap that
+-- takes too long, which silently breaks Cmd+Tab until Hammerspoon reloads.
+local function showSwitcher(includeAllWorkspaces)
+	requestId = requestId + 1
+	local id = requestId
+	phase = "loading"
+	pendingSteps = 0
+	cmdReleased = false
+
+	local args = includeAllWorkspaces and { "--windows" } or { "--windows", "--space" }
+	yabai.queryAsync(args, function(rows)
+		if id ~= requestId or phase ~= "loading" then
+			return
+		end
+		local windows, focusedIdx = toWindows(rows)
+		if #windows == 0 then
+			destroySwitcher()
+			return
+		end
+		windowList = windows
+		selectedIndex = ((focusedIdx + pendingSteps) % #windows) + 1
+		phase = "active"
+		if cmdReleased then
+			confirmSelection()
+		else
+			buildCanvas()
+		end
+	end)
+end
+
+local function step(delta)
+	if phase == "loading" then
+		pendingSteps = pendingSteps + delta
+	elseif #windowList > 0 then
+		selectedIndex = ((selectedIndex - 1 + delta) % #windowList) + 1
+		updateHighlight()
+	end
 end
 
 local ESCAPE_KEYCODE = 53
@@ -197,13 +207,13 @@ local function handleKeyDown(event)
 	local chars = event:getCharacters()
 	local keyCode = event:getKeyCode()
 
-	if isActive then
+	if phase then
 		if keyCode == ESCAPE_KEYCODE then
 			destroySwitcher()
 		elseif chars == "\t" and flags:containExactly({ "cmd" }) then
-			selectNext()
+			step(1)
 		elseif chars == "\t" and flags:containExactly({ "cmd", "shift" }) then
-			selectPrev()
+			step(-1)
 		end
 		return true
 	end
@@ -220,7 +230,7 @@ local function handleKeyDown(event)
 end
 
 local function handleFlagsChanged(event)
-	if isActive and not event:getFlags()["cmd"] then
+	if phase and not event:getFlags()["cmd"] then
 		confirmSelection()
 	end
 	return false

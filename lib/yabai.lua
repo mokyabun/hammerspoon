@@ -25,18 +25,8 @@ local function runTask(args, onExit)
 	return task
 end
 
-function Yabai.querySync(args)
-	local cmd = Yabai.BIN .. " -m query " .. table.concat(args, " ")
-	local output = hs.execute(cmd)
-	local ok, data = pcall(hs.json.decode, output)
-	if not ok or type(data) ~= "table" then
-		return nil
-	end
-	return data
-end
-
-function Yabai.queryAsync(selector, onDone)
-	return runTask({ "-m", "query", selector }, function(exitCode, stdout)
+function Yabai.queryAsync(args, onDone)
+	return runTask({ "-m", "query", table.unpack(args) }, function(exitCode, stdout)
 		if exitCode ~= 0 or stdout == "" then
 			onDone(nil)
 			return

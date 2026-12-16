@@ -100,12 +100,12 @@ refreshTopology = function(withDisplays)
 		end
 	end
 
-	yabai.queryAsync("--spaces", function(data)
+	yabai.queryAsync({ "--spaces" }, function(data)
 		spaces = data
 		complete()
 	end)
 	if withDisplays then
-		yabai.queryAsync("--displays", function(data)
+		yabai.queryAsync({ "--displays" }, function(data)
 			newDisplays = data
 			complete()
 		end)
